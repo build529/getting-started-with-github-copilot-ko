@@ -69,6 +69,12 @@ activities = {
         "max_participants": 16,
         "participants": ["sophia@mergington.edu"]
     },
+    "Science Club": {
+        "description": "Experiments, science fairs, and research projects",
+        "schedule": "Friday, 3:30 PM - 5:00 PM",
+        "max_participants": 20,
+        "participants": ["liam@mergington.edu", "emma@mergington.edu"]
+    }
 }
 
 
