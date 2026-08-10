@@ -1,8 +1,8 @@
 """
-고등학교 관리 시스템 API
+High School Management API
 
-학생들이 Mergington High School의 방과후 활동을 조회하고 신청할 수 있는
-매우 간단한 FastAPI 애플리케이션입니다.
+A very small FastAPI application for listing and signing up students
+for Mergington High School's after-school activities.
 """
 
 from fastapi import FastAPI, HTTPException
@@ -12,32 +12,68 @@ import os
 from pathlib import Path
 
 app = FastAPI(title="Mergington High School API",
-              description="방과후 활동 조회 및 신청을 위한 API")
+              description="API for viewing and signing up for after-school activities")
 
-# 정적 파일 디렉터리 마운트
+# mount static files directory
 current_dir = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
           "static")), name="static")
 
-# 메모리 기반 활동 데이터베이스
+# in-memory activity database
 activities = {
     "Chess Club": {
-        "description": "전략을 익히고 체스 대회에 참가합니다",
-        "schedule": "금요일, 오후 3:30 - 5:00",
-        "max_participants": 12,
+        "description": "Learn strategies and participate in chess tournaments",
+        "schedule": "Friday, 3:30 PM - 5:00 PM",
+        "max_participants": 5,
         "participants": ["michael@mergington.edu", "daniel@mergington.edu"]
     },
     "Programming Class": {
-        "description": "프로그래밍 기초를 배우고 소프트웨어 프로젝트를 만듭니다",
-        "schedule": "화요일, 목요일 오후 3:30 - 4:30",
-        "max_participants": 20,
+        "description": "Learn programming fundamentals and build software projects",
+        "schedule": "Tuesday, Thursday, 3:30 PM - 4:30 PM",
+        "max_participants": 10,
         "participants": ["emma@mergington.edu", "sophia@mergington.edu"]
     },
     "Gym Class": {
-        "description": "체육 수업 및 스포츠 활동을 진행합니다",
-        "schedule": "월요일, 수요일, 금요일 오후 2:00 - 3:00",
+        "description": "Physical education and sports activities",
+        "schedule": "Monday, Wednesday, Friday, 2:00 PM - 3:00 PM",
         "max_participants": 30,
         "participants": ["john@mergington.edu", "olivia@mergington.edu"]
+    },
+    "Soccer Team": {
+        "description": "Team practices and competitive matches",
+        "schedule": "Tuesday, Thursday, 4:00 PM - 6:00 PM",
+        "max_participants": 20,
+        "participants": ["liam@mergington.edu", "noah@mergington.edu"]
+    },
+    "Basketball Club": {
+        "description": "Basketball drills and friendly games",
+        "schedule": "Wednesday, Friday, 4:00 PM - 6:00 PM",
+        "max_participants": 18,
+        "participants": ["mia@mergington.edu"]
+    },
+    "Art Club": {
+        "description": "Drawing, painting, and portfolio development",
+        "schedule": "Monday, Wednesday, 3:30 PM - 5:00 PM",
+        "max_participants": 15,
+        "participants": ["ava@mergington.edu"]
+    },
+    "Music Ensemble": {
+        "description": "Instrumental and vocal ensemble rehearsals",
+        "schedule": "Tuesday, Friday, 3:30 PM - 5:00 PM",
+        "max_participants": 25,
+        "participants": ["oliver@mergington.edu"]
+    },
+    "Debate Team": {
+        "description": "Competitive debate practice and tournaments",
+        "schedule": "Thursday, 5:00 PM - 6:30 PM",
+        "max_participants": 16,
+        "participants": ["sophia@mergington.edu"]
+    },
+    "Science Club": {
+        "description": "Experiments, science fairs, and research projects",
+        "schedule": "Friday, 3:30 PM - 5:00 PM",
+        "max_participants": 20,
+        "participants": ["liam@mergington.edu", "emma@mergington.edu"]
     }
 }
 
@@ -54,14 +90,33 @@ def get_activities():
 
 @app.post("/activities/{activity_name}/signup")
 def signup_for_activity(activity_name: str, email: str):
-    """학생을 활동에 신청시킵니다."""
-    # 활동 존재 여부 확인
+    """Sign up a student for an activity."""
+    # Validate activity exists
     if activity_name not in activities:
-        raise HTTPException(status_code=404, detail="활동을 찾을 수 없습니다")
+        raise HTTPException(status_code=404, detail="Activity not found")
 
-    # 대상 활동 조회
+    # Get the activity
     activity = activities[activity_name]
 
-    # 학생 추가
+    # Validate student is not already signed up
+    if email in activity["participants"]:
+        raise HTTPException(status_code=400, detail="Student is already signed up for this activity")
+
+    # Add student
     activity["participants"].append(email)
-    return {"message": f"{email} 님이 {activity_name} 활동에 신청되었습니다"}
+    return {"message": f"Signed up {email} for {activity_name}"}
+
+
+@app.delete("/activities/{activity_name}/participants")
+def unregister_from_activity(activity_name: str, email: str):
+    """Remove a student from an activity."""
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    activity = activities[activity_name]
+
+    if email not in activity["participants"]:
+        raise HTTPException(status_code=404, detail="Participant not found in this activity")
+
+    activity["participants"].remove(email)
+    return {"message": f"Unregistered {email} from {activity_name}"}
